@@ -118,14 +118,18 @@
   <section id="chat-section" hidden>
     <div id="chat-kopf">
       <h2>Chat</h2>
-      <button id="chat-schliessen" title="Chat schließen" aria-label="Chat schließen">✕</button>
+      <div id="chat-kopf-aktionen">
+        <button type="button" id="chat-vorlesen-toggle" aria-pressed="false" title="Neue Antworten automatisch vorlesen">🔇 Vorlesen: Aus</button>
+        <button id="chat-schliessen" title="Chat schließen" aria-label="Chat schließen">✕</button>
+      </div>
     </div>
     <div id="chat-verlauf"></div>
     <div id="chat-eingabe-bereich">
       <input type="text" id="chat-eingabe" placeholder="Frag den Assistenten..." />
       <button id="chat-senden-btn">Senden</button>
-      <button id="mikrofon-btn">🎤</button>
+      <button type="button" id="mikrofon-btn" aria-label="Spracheingabe starten" aria-describedby="mikrofon-status">🎤</button>
     </div>
+    <div id="mikrofon-status" role="status"></div>
   </section>
 
   <script src="js/geolocation.js"></script>
@@ -134,6 +138,7 @@
   <script src="js/calendar.js"></script>
   <script src="js/kalender-ansicht.js"></script>
   <script src="js/chat.js"></script>
+  <script src="js/spracheingabe.js"></script>
   <script src="js/main.js"></script>
   <script src="js/mail.js"></script>
 

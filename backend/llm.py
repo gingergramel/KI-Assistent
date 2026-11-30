@@ -26,7 +26,7 @@ load_dotenv()
 
 client = genai.Client(
     api_key=os.getenv("GEMINI_API_KEY"),
-    http_options=types.HttpOptions(timeout=30000),
+    http_options=types.HttpOptions(timeout=60000),
 )
 
 

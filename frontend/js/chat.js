@@ -4,6 +4,35 @@ const CHAT_URL = "http://127.0.0.1:8000/chat";
 const chatSessionId = Date.now() + "-" + Math.random().toString(36).slice(2);
 
 let chatWartetAufAntwort = false;
+let chatVorlesenAktiv = false;
+
+const vorlesenToggle = document.getElementById("chat-vorlesen-toggle");
+const vorlesenVerfuegbar = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+
+if (vorlesenVerfuegbar) {
+  vorlesenToggle.addEventListener("click", () => {
+    chatVorlesenAktiv = !chatVorlesenAktiv;
+    vorlesenToggle.setAttribute("aria-pressed", String(chatVorlesenAktiv));
+    vorlesenToggle.textContent = chatVorlesenAktiv ? "🔊 Vorlesen: Ein" : "🔇 Vorlesen: Aus";
+
+    if (!chatVorlesenAktiv) {
+      window.speechSynthesis.cancel();
+    }
+  });
+} else {
+  vorlesenToggle.disabled = true;
+  vorlesenToggle.title = "Vorlesen wird von diesem Browser nicht unterstützt";
+}
+
+function liesAntwortVor(text) {
+  const antwort = text.trim();
+  if (!antwort) return;
+
+  window.speechSynthesis.cancel();
+  const gesprochen = new SpeechSynthesisUtterance(antwort);
+  gesprochen.lang = "de-DE";
+  window.speechSynthesis.speak(gesprochen);
+}
 
 function fuegeChatNachrichtHinzu(text, absender) {
   const verlauf = document.getElementById("chat-verlauf");
@@ -100,9 +129,12 @@ async function sendeChatNachricht() {
 
       if (daten.mails && daten.mails.length > 0) {
         zeigeMailsImChat(antwortFeld, daten.mails);
-      }     else {
-          antwortFeld.textContent = daten.antwort;
-          }
+      } else {
+        antwortFeld.textContent = daten.antwort;
+        if (chatVorlesenAktiv && vorlesenVerfuegbar) {
+          liesAntwortVor(daten.antwort);
+        }
+      }
 
       // Wurde ein Termin angelegt, die Terminliste und die Monatsansicht neu laden
       if (daten.kalender_geaendert) {
