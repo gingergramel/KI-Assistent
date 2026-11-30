@@ -71,6 +71,8 @@ function starteSpracheingabe() {
       zeigeSprachFehler("Ich habe nichts gehört. Klick nochmal auf 🎤 und sprich etwas lauter.");
     } else if (event.error === "audio-capture") {
       zeigeSprachFehler("Es wurde kein Mikrofon gefunden.");
+    } else if (event.error === "language-not-supported") {
+      zeigeSprachFehler("Dieser Browser unterstützt keine Spracherkennung für Deutsch.");
     } else if (event.error === "network") {
       zeigeSprachFehler("Die Spracherkennung braucht eine Internetverbindung.");
     } else if (event.error !== "aborted") {
@@ -88,7 +90,13 @@ function starteSpracheingabe() {
   };
 
   eingabe.value = "";
-  erkennung.start();
+  try {
+    erkennung.start();
+  } catch (fehler) {
+    // z. B. wenn der Browser den Start blockiert
+    setzeMikrofonStatus(false);
+    zeigeSprachFehler("Die Spracheingabe konnte nicht gestartet werden. Versuch es nochmal.");
+  }
 }
 
 document.addEventListener("DOMContentLoaded", () => {
