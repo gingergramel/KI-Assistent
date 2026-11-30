@@ -820,3 +820,149 @@ button:hover {
   height: 280px;
   max-height: none;
 }
+.chat-mail-ueberschrift {
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+.chat-mail-box {
+    background: #ffffff;
+    border: 1px solid #dddddd;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+}
+
+.chat-mail-from {
+    font-weight: bold;
+    margin-bottom: 4px;
+}
+
+.chat-mail-subject {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 5px;
+}
+
+.chat-mail-date {
+    font-size: 12px;
+    color: #777;
+    margin-bottom: 7px;
+}
+
+.chat-mail-snippet {
+    font-size: 14px;
+    line-height: 1.4;
+}
+/* ===== KA-24: Briefing-Auslöser im Chat ===== */
+#chat-briefing-btn {
+  margin-left: auto;
+  margin-right: 6px;
+  background: var(--gold-tint);
+  color: var(--gold-dunkel);
+  border: 1px solid var(--gold);
+  padding: 4px 10px;
+  font-size: 0.85rem;
+}
+
+#chat-briefing-btn:hover:not(:disabled) {
+  background: var(--gold);
+  color: white;
+}
+
+#chat-briefing-btn:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.chat-nachricht.assistent.briefing {
+  background: var(--gold-tint);
+  border-left: 3px solid var(--gold);
+  border-radius: 6px;
+  padding: 10px 12px;
+  line-height: 1.45;
+}
+
+.briefing-gruss {
+  font-family: var(--schrift-titel);
+  font-weight: 600;
+  font-size: 1.05rem;
+  color: var(--navy);
+  margin-bottom: 8px;
+}
+
+.briefing-block {
+  background: white;
+  border: 1px solid var(--rand);
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+}
+
+.briefing-titel {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--gold-dunkel);
+  margin-bottom: 4px;
+}
+
+.briefing-termine {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.briefing-termine li {
+  display: flex;
+  gap: 10px;
+  padding: 2px 0;
+}
+
+.briefing-zeit {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--navy);
+  white-space: nowrap;
+}
+
+.briefing-abschluss {
+  margin-top: 6px;
+  font-style: italic;
+  color: var(--text-gedaempft);
+}
+
+.briefing-hinweis {
+  margin-top: 6px;
+  font-size: 0.8rem;
+  color: var(--text-gedaempft);
+}
+
+/* ===== KA-22: Spracheingabe ===== */
+
+/* Eingabefeld darf schrumpfen, damit der 🎤-Button nicht abgeschnitten wird */
+#chat-eingabe {
+  min-width: 0;
+}
+
+#mikrofon-btn {
+  flex-shrink: 0;
+  padding: 8px 12px;
+}
+
+#mikrofon-btn.hoert-zu {
+  background: #c0392b;
+  animation: mikrofon-pulsieren 1.2s ease-in-out infinite;
+}
+
+#mikrofon-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@keyframes mikrofon-pulsieren {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(192, 57, 43, 0.5); }
+  50% { box-shadow: 0 0 0 6px rgba(192, 57, 43, 0); }
+}

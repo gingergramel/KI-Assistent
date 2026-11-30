@@ -34,7 +34,7 @@ def _zeit_lokal(iso_text):
     return zeit.strftime("%Y-%m-%d %H:%M")
 
 
-# ===== Werkzeuge, die Gemini selbst aufrufen darf =====
+
 # Gemini liest den Funktionsnamen, die Beschreibung und die Parameter und entscheidet danach,
 # wann es welches Werkzeug braucht.
 

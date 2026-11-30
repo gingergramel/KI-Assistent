@@ -17,6 +17,7 @@ from mail_service import get_inbox_mails
 from weather import get_weather_forecast, format_weather_human, get_weather_auto_human, get_weather_auto_json
 from news import get_top_news, format_news_human, format_news_html
 from llm import ask_gemini, chat_mit_gemini
+from briefing import erstelle_briefing
 
 app = FastAPI()
 
@@ -125,6 +126,16 @@ def chat(anfrage: ChatAnfrage):
     except Exception as fehler:
         print("Chat-Fehler:", fehler)
         raise HTTPException(status_code=502, detail="Gemini hat nicht geantwortet: " + str(fehler))
+
+
+@app.get("/briefing")
+def briefing():
+    """Morgen-Briefing: Termine von heute, Wetter und neue Mails, von Gemini zusammengefasst (KA-24)."""
+    try:
+        return erstelle_briefing()
+    except Exception as fehler:
+        print("Briefing-Fehler:", fehler)
+        raise HTTPException(status_code=502, detail="Das Briefing konnte nicht erstellt werden: " + str(fehler))
 
 
 @app.get("/kalender")
@@ -245,5 +256,14 @@ def kalender_pruefen(termin: TerminPruefung):
 
 @app.get("/api/mails")
 def get_mails():
-    return get_inbox_mails(20)
+    try:
+        return get_inbox_mails(20)
 #todo wenn man mehr mails will, dann muss man die variable eine zeile darüber ändern.
+
+    except Exception as fehler:
+        print("MAIL API FEHLER:", repr(fehler))
+
+        raise HTTPException(
+            status_code=500,
+            detail=str(fehler)
+        )
