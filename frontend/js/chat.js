@@ -43,7 +43,7 @@ function fuegeChatNachrichtHinzu(text, absender) {
   verlauf.scrollTop = verlauf.scrollHeight;
   return nachricht;
 }
-// zeigt mails schöner an 
+
 function zeigeMailsImChat(container, mails) {
   container.textContent = "";
 
@@ -114,7 +114,6 @@ async function sendeChatNachricht() {
     });
 
     if (!response.ok) {
-      // Das Backend läuft, hat aber einen Fehler gemeldet (z. B. Gemini hat abgelehnt)
       let grund = "";
       try {
         const fehlerDaten = await response.json();
@@ -126,7 +125,6 @@ async function sendeChatNachricht() {
       if (grund.includes("429") || grund.includes("RESOURCE_EXHAUSTED")) {
         antwortFeld.textContent = "Das Gemini-Kontingent ist gerade aufgebraucht. Bitte warte ein paar Minuten.";
       } else if (grund.includes("503") || grund.includes("UNAVAILABLE") || grund.includes("high demand")) {
-        // Google ist überlastet – kein Fehler bei uns, einfach später nochmal versuchen
         antwortFeld.textContent = "Gemini ist gerade überlastet. Probier es in einer Minute nochmal.";
       } else {
         antwortFeld.textContent = "Fehler im Backend (Status " + response.status + "): " + grund;
@@ -139,6 +137,16 @@ async function sendeChatNachricht() {
 
       if (daten.mails && daten.mails.length > 0) {
         zeigeMailsImChat(antwortFeld, daten.mails);
+
+        if (chatVorlesenAktiv && vorlesenVerfuegbar) {
+          const mailText = daten.mails.map((mail) => {
+            const absender = mail.absender?.trim() || "Unbekannt";
+            const betreff = mail.betreff?.trim() || "Ohne Betreff";
+            return `Absender: ${absender}. Betreff: ${betreff}.`;
+          }).join(" ");
+
+          liesAntwortVor(mailText);
+        }
       } else {
         antwortFeld.textContent = daten.antwort;
         if (chatVorlesenAktiv && vorlesenVerfuegbar) {
@@ -151,9 +159,7 @@ async function sendeChatNachricht() {
         document.getElementById("calendarButton").click();
       }
     }
-
   } catch (fehler) {
-    // Die Anfrage kam gar nicht beim Backend an
     console.error(fehler);
     antwortFeld.textContent = "Das Backend ist nicht erreichbar. Läuft es auf Port 8000?";
   }
