@@ -44,6 +44,7 @@ function fuegeChatNachrichtHinzu(text, absender) {
   return nachricht;
 }
 
+// Zeigt Mails schöner an (eine Box pro Mail statt reinem Text)
 function zeigeMailsImChat(container, mails) {
   container.textContent = "";
 
@@ -114,6 +115,7 @@ async function sendeChatNachricht() {
     });
 
     if (!response.ok) {
+      // Das Backend läuft, hat aber einen Fehler gemeldet (z. B. Gemini hat abgelehnt)
       let grund = "";
       try {
         const fehlerDaten = await response.json();
@@ -125,6 +127,7 @@ async function sendeChatNachricht() {
       if (grund.includes("429") || grund.includes("RESOURCE_EXHAUSTED")) {
         antwortFeld.textContent = "Das Gemini-Kontingent ist gerade aufgebraucht. Bitte warte ein paar Minuten.";
       } else if (grund.includes("503") || grund.includes("UNAVAILABLE") || grund.includes("high demand")) {
+        // Google ist überlastet – kein Fehler bei uns, einfach später nochmal versuchen
         antwortFeld.textContent = "Gemini ist gerade überlastet. Probier es in einer Minute nochmal.";
       } else {
         antwortFeld.textContent = "Fehler im Backend (Status " + response.status + "): " + grund;
@@ -160,6 +163,7 @@ async function sendeChatNachricht() {
       }
     }
   } catch (fehler) {
+    // Die Anfrage kam gar nicht beim Backend an
     console.error(fehler);
     antwortFeld.textContent = "Das Backend ist nicht erreichbar. Läuft es auf Port 8000?";
   }

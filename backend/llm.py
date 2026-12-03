@@ -30,14 +30,27 @@ client = genai.Client(
 )
 
 
-MODEL = "gemini-3.6-flash"
+# Modelle in der Reihenfolge, in der sie probiert werden.
+# Ist eins überlastet (503), das Kontingent aufgebraucht (429)
+# oder gibt es das Modell nicht (404), wird das nächste genommen.
+MODELLE = [
+    "gemini-3.6-flash",
+    "gemini-3.5-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-2.5-flash",
+]
+
+# Das Modell, das zuletzt funktioniert hat – damit wird beim nächsten Mal
+# direkt angefangen, statt jedes Mal wieder beim überlasteten zu starten.
+_aktuelles_modell = MODELLE[0]
 
 VIENNA = ZoneInfo("Europe/Vienna")
 
 
-# Bei Überlastung (503) bis zu 3 Versuche
-MAX_VERSUCHE = 3
-WARTEZEIT_SEKUNDEN = 2
+# Pro Modell bis zu 2 Versuche, dazwischen kurz warten
+VERSUCHE_PRO_MODELL = 2
+WARTEZEIT_SEKUNDEN = 3
 
 
 WOCHENTAGE = [
@@ -131,56 +144,130 @@ def _system_anweisung():
 
 
 def _ist_ueberlastet(fehler) -> bool:
-    """Erkennt, ob Gemini wegen Überlastung abgelehnt hat."""
+    """Erkennt, ob Gemini wegen Überlastung abgelehnt hat (503)."""
 
     text = str(fehler)
 
     return (
         "503" in text
         or "UNAVAILABLE" in text
+        or "high demand" in text
     )
 
 
-def _sende_mit_wiederholung(chat, nachricht: str):
-    """Sendet eine Nachricht und wiederholt bei Überlastung."""
+def _anderes_modell_probieren(fehler) -> bool:
+    """Erkennt Fehler, bei denen ein anderes Modell helfen kann:
+    Überlastung (503), Kontingent aufgebraucht (429)
+    oder Modell gibt es nicht / nicht freigeschaltet (404)."""
 
-    for versuch in range(MAX_VERSUCHE):
+    text = str(fehler)
 
-        try:
-            return chat.send_message(nachricht)
+    return (
+        _ist_ueberlastet(fehler)
+        or "429" in text
+        or "RESOURCE_EXHAUSTED" in text
+        or "404" in text
+        or "NOT_FOUND" in text
+    )
 
-        except Exception as fehler:
 
-            letzter_versuch = (
-                versuch == MAX_VERSUCHE - 1
-            )
+def _modell_reihenfolge():
+    """Zuerst das Modell, das zuletzt funktioniert hat, dann die restlichen."""
 
-            termin_schon_angelegt = tools._kalender_geaendert
+    start = MODELLE.index(_aktuelles_modell)
+    return MODELLE[start:] + MODELLE[:start]
 
-            if (
-                not _ist_ueberlastet(fehler)
-                or letzter_versuch
-                or termin_schon_angelegt
-            ):
-                raise
 
-            pause = WARTEZEIT_SEKUNDEN * (versuch + 1)
+def _mit_modell_fallback(anfrage):
+    """Führt anfrage(modell) aus und probiert bei Fehlern
+    der Reihe nach die anderen Modelle aus MODELLE."""
 
-            print(
-                f"Gemini überlastet, neuer Versuch in "
-                f"{pause} s "
-                f"({versuch + 1}/{MAX_VERSUCHE})"
-            )
+    global _aktuelles_modell
+    letzter_fehler = None
 
-            time.sleep(pause)
+    for modell in _modell_reihenfolge():
+
+        for versuch in range(VERSUCHE_PRO_MODELL):
+
+            try:
+                ergebnis = anfrage(modell)
+
+                if modell != _aktuelles_modell:
+                    print(f"Wechsle dauerhaft auf {modell}")
+                    _aktuelles_modell = modell
+
+                return ergebnis
+
+            except Exception as fehler:
+
+                letzter_fehler = fehler
+
+                # Wurde schon ein Termin eingetragen, nicht nochmal senden,
+                # sonst entsteht der Termin doppelt.
+                if tools._kalender_geaendert:
+                    raise
+
+                # Anderer Fehler (z. B. falscher API-Key): Modellwechsel hilft nicht
+                if not _anderes_modell_probieren(fehler):
+                    raise
+
+                # Nur bei Überlastung lohnt sich ein zweiter Versuch mit demselben Modell.
+                # Bei 429/404 gleich zum nächsten Modell.
+                if (
+                    _ist_ueberlastet(fehler)
+                    and versuch < VERSUCHE_PRO_MODELL - 1
+                ):
+                    print(
+                        f"{modell} überlastet, neuer Versuch in "
+                        f"{WARTEZEIT_SEKUNDEN} s"
+                    )
+                    time.sleep(WARTEZEIT_SEKUNDEN)
+                    continue
+
+                print(f"{modell} geht gerade nicht ({str(fehler)[:80]}), probiere nächstes Modell")
+                break
+
+    # Kein Modell hat funktioniert: den letzten Fehler weitergeben,
+    # damit chat.js die passende Meldung anzeigt.
+    raise letzter_fehler
+
+
+def _neuer_chat(modell: str, config, verlauf=None):
+    """Erstellt einen Chat mit dem angegebenen Modell
+    und übernimmt auf Wunsch den bisherigen Verlauf."""
+
+    return client.chats.create(
+        model=modell,
+        config=config,
+        history=verlauf or [],
+    )
+
+
+def _sende_mit_wiederholung(sitzung, nachricht: str):
+    """Sendet eine Nachricht. Geht das Modell nicht, wird der Chat
+    mit dem nächsten Modell neu erstellt – der Verlauf bleibt erhalten."""
+
+    def anfrage(modell):
+
+        if sitzung["modell"] != modell:
+            verlauf = sitzung["chat"].get_history()
+            sitzung["chat"] = _neuer_chat(modell, sitzung["config"], verlauf)
+            sitzung["modell"] = modell
+
+        return sitzung["chat"].send_message(nachricht)
+
+    return _mit_modell_fallback(anfrage)
 
 
 def ask_gemini(prompt: str):
 
-    response = client.models.generate_content(
-        model=MODEL,
-        contents=prompt
-    )
+    def anfrage(modell):
+        return client.models.generate_content(
+            model=modell,
+            contents=prompt
+        )
+
+    response = _mit_modell_fallback(anfrage)
 
     return response.text
 
@@ -470,26 +557,25 @@ def chat_mit_gemini(
 
 
 
-        chat = client.chats.create(
+        config = types.GenerateContentConfig(
 
-            model=MODEL,
+            system_instruction=
+                _system_anweisung(),
 
-            config=types.GenerateContentConfig(
-
-                system_instruction=
-                    _system_anweisung(),
-
-                tools=[
-                    termine_abrufen,
-                    termin_vorschlagen,
-                    wetter_abrufen,
-                    news_abrufen
-                ],
-            ),
+            tools=[
+                termine_abrufen,
+                termin_vorschlagen,
+                wetter_abrufen,
+                news_abrufen
+            ],
         )
 
 
-        sitzung["chat"] = chat
+        # Config und Modell merken, damit der Chat bei einem
+        # Modellwechsel mit denselben Einstellungen neu erstellt werden kann
+        sitzung["config"] = config
+        sitzung["modell"] = _aktuelles_modell
+        sitzung["chat"] = _neuer_chat(_aktuelles_modell, config)
 
         _sessions[session_id] = sitzung
 
@@ -647,7 +733,7 @@ def chat_mit_gemini(
 
 
     antwort = _sende_mit_wiederholung(
-        sitzung["chat"],
+        sitzung,
         nachricht
     )
 
