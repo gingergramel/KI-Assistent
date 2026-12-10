@@ -16,7 +16,7 @@ from calendar_service import (
 from mail_service import get_inbox_mails
 from weather import get_weather_forecast, format_weather_human, get_weather_auto_human, get_weather_auto_json
 from news import get_top_news, format_news_human, format_news_html
-from llm import ask_gemini, chat_mit_gemini
+from llm import ask_gemini, chat_mit_gemini, mail_auswaehlen
 from briefing import erstelle_briefing
 
 app = FastAPI()
@@ -53,6 +53,11 @@ class TerminPruefung(BaseModel):
 
 class ChatAnfrage(BaseModel):
     nachricht: str
+    session_id: str = "standard"
+
+
+class MailAuswahl(BaseModel):
+    mail_id: str
     session_id: str = "standard"
 
 
@@ -126,6 +131,16 @@ def chat(anfrage: ChatAnfrage):
     except Exception as fehler:
         print("Chat-Fehler:", fehler)
         raise HTTPException(status_code=502, detail="Gemini hat nicht geantwortet: " + str(fehler))
+
+
+@app.post("/chat/mail-auswaehlen")
+def chat_mail_auswaehlen(auswahl: MailAuswahl):
+    """Nutzer hat im Chat auf eine Mail geklickt: Mail vorlesen und fragen, wie geantwortet werden soll."""
+    try:
+        return mail_auswaehlen(auswahl.session_id, auswahl.mail_id)
+    except Exception as fehler:
+        print("Fehler beim Öffnen der Mail:", repr(fehler))
+        raise HTTPException(status_code=500, detail="Die Mail konnte nicht geöffnet werden: " + str(fehler))
 
 
 @app.get("/briefing")

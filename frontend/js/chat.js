@@ -1,19 +1,27 @@
 const CHAT_URL = "http://127.0.0.1:8000/chat";
+const MAIL_AUSWAHL_URL = "http://127.0.0.1:8000/chat/mail-auswaehlen";
 
 // Eine Sitzungs-ID pro Seitenaufruf, damit Gemini sich an das Gespräch erinnert
 const chatSessionId = Date.now() + "-" + Math.random().toString(36).slice(2);
 
 let chatWartetAufAntwort = false;
-let chatVorlesenAktiv = false;
-
 const vorlesenToggle = document.getElementById("chat-vorlesen-toggle");
 const vorlesenVerfuegbar = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
 
+// Vorlesen ist von Anfang an eingeschaltet (sofern der Browser es kann)
+let chatVorlesenAktiv = vorlesenVerfuegbar;
+
+function zeigeVorlesenStatus() {
+  vorlesenToggle.setAttribute("aria-pressed", String(chatVorlesenAktiv));
+  vorlesenToggle.textContent = chatVorlesenAktiv ? "🔊 Vorlesen: Ein" : "🔇 Vorlesen: Aus";
+}
+
 if (vorlesenVerfuegbar) {
+  zeigeVorlesenStatus();
+
   vorlesenToggle.addEventListener("click", () => {
     chatVorlesenAktiv = !chatVorlesenAktiv;
-    vorlesenToggle.setAttribute("aria-pressed", String(chatVorlesenAktiv));
-    vorlesenToggle.textContent = chatVorlesenAktiv ? "🔊 Vorlesen: Ein" : "🔇 Vorlesen: Aus";
+    zeigeVorlesenStatus();
 
     if (!chatVorlesenAktiv) {
       window.speechSynthesis.cancel();
@@ -24,15 +32,55 @@ if (vorlesenVerfuegbar) {
   vorlesenToggle.title = "Vorlesen wird von diesem Browser nicht unterstützt";
 }
 
+// Sucht eine deutsche Stimme. Ohne passende Stimme liest Chrome manchmal gar nichts
+// oder mit englischer Aussprache vor.
+function findeDeutscheStimme() {
+  const stimmen = window.speechSynthesis.getVoices();
+  return (
+    stimmen.find((s) => s.lang === "de-AT") ||
+    stimmen.find((s) => s.lang === "de-DE") ||
+    stimmen.find((s) => s.lang.startsWith("de")) ||
+    null
+  );
+}
+
+if (vorlesenVerfuegbar) {
+  // Chrome lädt die Stimmen erst nach einer Weile – so sind sie bereit, wenn sie gebraucht werden
+  window.speechSynthesis.getVoices();
+  window.speechSynthesis.addEventListener("voiceschanged", () => window.speechSynthesis.getVoices());
+}
+
 function liesAntwortVor(text) {
-  const antwort = text.trim();
+  const antwort = (text || "").trim();
   if (!antwort) return;
 
   window.speechSynthesis.cancel();
-  const gesprochen = new SpeechSynthesisUtterance(antwort);
-  gesprochen.lang = "de-DE";
-  window.speechSynthesis.speak(gesprochen);
+
+  const stimme = findeDeutscheStimme();
+
+  // Lange Texte (z. B. ganze E-Mails) in Sätze aufteilen:
+  // Chrome bricht sonst bei langen Texten nach ca. 15 Sekunden einfach ab
+  const saetze = antwort.match(/[^.!?\n]+[.!?]*/g) || [antwort];
+
+  // Chrome-Bug: direkt nach cancel() wird speak() manchmal verschluckt,
+  // deshalb ganz kurz warten
+  setTimeout(() => {
+    saetze.forEach((satz) => {
+      if (!satz.trim()) return;
+      const gesprochen = new SpeechSynthesisUtterance(satz.trim());
+      gesprochen.lang = "de-DE";
+      if (stimme) gesprochen.voice = stimme;
+      window.speechSynthesis.speak(gesprochen);
+    });
+  }, 100);
 }
+
+// KA-24 + KA-23: auch das Morgen-Briefing vorlesen, wenn Vorlesen eingeschaltet ist
+document.addEventListener("briefing-fertig", (e) => {
+  if (chatVorlesenAktiv && vorlesenVerfuegbar) {
+    liesAntwortVor(e.detail.text);
+  }
+});
 
 function fuegeChatNachrichtHinzu(text, absender) {
   const verlauf = document.getElementById("chat-verlauf");
@@ -50,12 +98,23 @@ function zeigeMailsImChat(container, mails) {
 
   const titel = document.createElement("div");
   titel.classList.add("chat-mail-ueberschrift");
-  titel.textContent = "Hier sind deine E-Mails:";
+  titel.textContent = "Hier sind deine E-Mails (klick auf eine, um sie vorzulesen und zu beantworten):";
   container.appendChild(titel);
 
   mails.forEach((mail) => {
     const box = document.createElement("div");
     box.classList.add("chat-mail-box");
+
+    // Klick auf die Mail: vorlesen und Antworten starten
+    if (mail.id) {
+      box.classList.add("anklickbar");
+      box.title = "Mail vorlesen und beantworten";
+      box.tabIndex = 0;
+      box.addEventListener("click", () => oeffneMailImChat(mail));
+      box.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") oeffneMailImChat(mail);
+      });
+    }
 
     const absender = document.createElement("div");
     absender.classList.add("chat-mail-from");
@@ -80,6 +139,55 @@ function zeigeMailsImChat(container, mails) {
 
     container.appendChild(box);
   });
+}
+
+// Holt die ganze Mail vom Backend, zeigt sie im Chat und liest sie vor.
+// Danach läuft das Antworten ganz normal über den Chat (schreiben oder sprechen).
+async function oeffneMailImChat(mail) {
+  if (chatWartetAufAntwort) return;
+
+  const sendenBtn = document.getElementById("chat-senden-btn");
+  const eingabeFeld = document.getElementById("chat-eingabe");
+
+  fuegeChatNachrichtHinzu("Mail öffnen: " + (mail.betreff || "(Kein Betreff)"), "nutzer");
+
+  chatWartetAufAntwort = true;
+  sendenBtn.disabled = true;
+
+  const antwortFeld = fuegeChatNachrichtHinzu("…", "assistent");
+
+  try {
+    const response = await fetch(MAIL_AUSWAHL_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mail_id: mail.id, session_id: chatSessionId })
+    });
+
+    if (!response.ok) {
+      let grund = "";
+      try {
+        grund = (await response.json()).detail || "";
+      } catch (e) {
+        // Antwort war kein JSON
+      }
+      antwortFeld.textContent = "Die Mail konnte nicht geöffnet werden. " + grund;
+    } else {
+      const daten = await response.json();
+      antwortFeld.textContent = daten.antwort;
+
+      if (chatVorlesenAktiv && vorlesenVerfuegbar) {
+        liesAntwortVor(daten.antwort);
+      }
+    }
+  } catch (fehler) {
+    console.error(fehler);
+    antwortFeld.textContent = "Das Backend ist nicht erreichbar. Läuft es auf Port 8000?";
+  }
+
+  chatWartetAufAntwort = false;
+  sendenBtn.disabled = false;
+  document.getElementById("chat-verlauf").scrollTop = document.getElementById("chat-verlauf").scrollHeight;
+  eingabeFeld.focus();
 }
 
 async function sendeChatNachricht() {

@@ -1,0 +1,883 @@
+/* =========================================================
+   HUD-DESIGN (Sci-Fi-Oberfläche)
+   Wird NACH style.css geladen und überschreibt nur das Aussehen.
+   Zum Ausschalten einfach die <link>-Zeile in index.html entfernen.
+   ========================================================= */
+
+:root {
+  --schrift-titel: "Orbitron", "Segoe UI", system-ui, sans-serif;
+  --schrift-text: "Inter", "Segoe UI", system-ui, sans-serif;
+
+  --hud-cyan: #00e5ff;
+  --hud-cyan-hell: #7df3ff;
+  --hud-cyan-dunkel: #0a7d93;
+  --hud-amber: #ffb547;
+  --hud-rot: #ff4d6d;
+  --hud-glow: 0 0 12px rgba(0, 229, 255, 0.45);
+
+  /* Bestehende Variablen aus style.css auf dunkel umstellen */
+  --navy: var(--hud-cyan);
+  --navy-hell: var(--hud-cyan-hell);
+  --gold: var(--hud-cyan);
+  --gold-dunkel: var(--hud-amber);
+  --gold-tint: rgba(0, 229, 255, 0.12);
+  --hintergrund: #02070f;
+  --karte: rgba(5, 18, 32, 0.72);
+  --rand: rgba(0, 229, 255, 0.22);
+  --text: #d4eef8;
+  --text-gedaempft: #7a9db0;
+  --flaeche: rgba(0, 229, 255, 0.05);
+  --schatten: 0 0 0 1px rgba(0, 229, 255, 0.08), 0 8px 30px rgba(0, 0, 0, 0.5);
+}
+
+/* ===== Hintergrund: dunkler Raum mit bewegtem Raster ===== */
+html {
+  background: #02070f;
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(0, 229, 255, 0.16), transparent 55%),
+    radial-gradient(ellipse at 100% 100%, rgba(0, 120, 255, 0.10), transparent 50%),
+    #02070f;
+  background-attachment: fixed;
+  min-height: 100vh;
+  max-width: none;
+  padding: 0 24px 24px;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: -60px;
+  z-index: -2;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(0, 229, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 229, 255, 0.06) 1px, transparent 1px);
+  background-size: 60px 60px;
+  animation: hud-raster 30s linear infinite;
+  mask-image: radial-gradient(ellipse at 50% 30%, black 20%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 30%, black 20%, transparent 75%);
+}
+
+/* Feine Bildschirm-Linien */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.025) 0,
+    rgba(255, 255, 255, 0.025) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+@keyframes hud-raster {
+  from { transform: translate(0, 0); }
+  to   { transform: translate(60px, 60px); }
+}
+
+/* ===== Schriften ===== */
+h1, h2, h3,
+.calendar-event-title,
+.kal-monat-titel,
+.kal-tages-titel,
+.news-titel,
+.mail-subject {
+  color: var(--hud-cyan-hell);
+}
+
+section h2 {
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  text-shadow: var(--hud-glow);
+}
+
+.news-titel,
+.mail-subject,
+.calendar-event-title,
+.kal-tages-titel {
+  font-family: var(--schrift-text);
+  font-weight: 600;
+}
+
+::selection {
+  background: rgba(0, 229, 255, 0.35);
+}
+
+/* ===== Panels: Glas mit leuchtenden Ecken ===== */
+section {
+  position: relative;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border-radius: 4px;
+  border: 1px solid var(--rand);
+  background:
+    /* Ecken-Klammern */
+    linear-gradient(var(--hud-cyan), var(--hud-cyan)) top left / 18px 2px no-repeat,
+    linear-gradient(var(--hud-cyan), var(--hud-cyan)) top left / 2px 18px no-repeat,
+    linear-gradient(var(--hud-cyan), var(--hud-cyan)) top right / 18px 2px no-repeat,
+    linear-gradient(var(--hud-cyan), var(--hud-cyan)) top right / 2px 18px no-repeat,
+    linear-gradient(var(--hud-cyan), var(--hud-cyan)) bottom left / 18px 2px no-repeat,
+    linear-gradient(var(--hud-cyan), var(--hud-cyan)) bottom left / 2px 18px no-repeat,
+    linear-gradient(var(--hud-cyan), var(--hud-cyan)) bottom right / 18px 2px no-repeat,
+    linear-gradient(var(--hud-cyan), var(--hud-cyan)) bottom right / 2px 18px no-repeat,
+    var(--karte);
+  box-shadow: var(--schatten);
+  overflow: hidden;
+}
+
+/* Scan-Linie, die langsam über jedes Panel läuft */
+main section::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -40%;
+  height: 40%;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, rgba(0, 229, 255, 0.07), transparent);
+  animation: hud-scan 7s linear infinite;
+}
+
+main .spalte:nth-child(2) section::after { animation-delay: -2.3s; }
+main .spalte:nth-child(3) section::after { animation-delay: -4.6s; }
+
+@keyframes hud-scan {
+  from { top: -40%; }
+  to   { top: 110%; }
+}
+
+/* Einflug-Animation beim Laden */
+main section {
+  animation: hud-einflug 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+main .spalte:nth-child(1) section { animation-delay: 0.05s; }
+main .spalte:nth-child(2) section:nth-child(1) { animation-delay: 0.15s; }
+main .spalte:nth-child(2) section:nth-child(2) { animation-delay: 0.25s; }
+main .spalte:nth-child(3) section { animation-delay: 0.35s; }
+
+@keyframes hud-einflug {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.98);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+/* ===== Logos: runde leuchtende Rahmen ===== */
+#wetter-logo-container,
+#news-logo-container,
+#kalender-logo-container,
+#mail-logo-container {
+  width: 46px;
+  height: 46px;
+  background: #031320;
+  border: 1px solid var(--hud-cyan);
+  box-shadow: var(--hud-glow), inset 0 0 10px rgba(0, 229, 255, 0.3);
+}
+
+#wetter-logo,
+#news-logo,
+#kalender-logo,
+#mail-logo {
+  opacity: 0.85;
+  filter: saturate(0.6) brightness(1.1);
+}
+
+/* ===== Buttons ===== */
+button {
+  background: rgba(0, 229, 255, 0.08);
+  color: var(--hud-cyan-hell);
+  border: 1px solid rgba(0, 229, 255, 0.55);
+  border-radius: 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 0.8rem;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  transition: background-color 0.15s, box-shadow 0.15s, color 0.15s;
+}
+
+button:hover {
+  background: rgba(0, 229, 255, 0.22);
+  color: #ffffff;
+  box-shadow: var(--hud-glow);
+}
+
+button:disabled {
+  opacity: 0.4;
+}
+
+.link-button {
+  clip-path: none;
+  border: none;
+  background: none;
+  color: var(--hud-amber);
+}
+
+.link-button:hover {
+  background: none;
+  box-shadow: none;
+  color: #ffd08a;
+}
+
+.ansicht-umschalter button {
+  background: rgba(0, 229, 255, 0.05);
+  color: var(--text-gedaempft);
+}
+
+.ansicht-umschalter button:hover {
+  background: rgba(0, 229, 255, 0.15);
+}
+
+.ansicht-umschalter button.aktiv {
+  background: rgba(0, 229, 255, 0.25);
+  color: #ffffff;
+}
+
+/* ===== Eingabefelder ===== */
+input,
+#chat-eingabe,
+#termin-formular input {
+  background: rgba(0, 12, 22, 0.8);
+  color: var(--text);
+  border: 1px solid var(--rand);
+  color-scheme: dark;
+}
+
+input::placeholder {
+  color: #4f7488;
+}
+
+input:focus,
+#chat-eingabe:focus,
+#termin-formular input:focus {
+  outline: none;
+  border-color: var(--hud-cyan);
+  box-shadow: 0 0 0 1px var(--hud-cyan), var(--hud-glow);
+}
+
+/* ===== Kalender ===== */
+.kal-tag {
+  background: rgba(0, 229, 255, 0.03);
+  color: var(--text);
+}
+
+.kal-tag:hover {
+  background: rgba(0, 229, 255, 0.14);
+}
+
+.kal-tag.heute {
+  border-color: var(--hud-amber);
+  box-shadow: 0 0 8px rgba(255, 181, 71, 0.5);
+}
+
+.kal-tag.gewaehlt {
+  background: rgba(0, 229, 255, 0.3);
+  border-color: var(--hud-cyan);
+  color: #ffffff;
+}
+
+.kal-punkt {
+  background: var(--hud-amber);
+  box-shadow: 0 0 4px var(--hud-amber);
+}
+
+.aktion-button {
+  background: transparent;
+}
+
+.aktion-button.loeschen {
+  color: var(--hud-rot);
+  border-color: rgba(255, 77, 109, 0.5);
+}
+
+.aktion-button.loeschen:hover {
+  background: rgba(255, 77, 109, 0.15);
+}
+
+/* ===== Mails und News ===== */
+.mail-box,
+.news-karte,
+.chat-mail-box,
+.briefing-block {
+  background: rgba(0, 229, 255, 0.04);
+  border: 1px solid var(--rand);
+  box-shadow: none;
+  color: var(--text);
+}
+
+.mail-box:hover,
+.news-karte:hover,
+.chat-mail-box:hover {
+  background: rgba(0, 229, 255, 0.1);
+  border-color: rgba(0, 229, 255, 0.5);
+  box-shadow: var(--hud-glow);
+}
+
+.chat-mail-date,
+.mail-date,
+.news-datum {
+  color: var(--text-gedaempft);
+}
+
+.news-fehler {
+  color: var(--hud-rot);
+}
+
+/* ===== Scrollbalken ===== */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 229, 255, 0.4) transparent;
+}
+
+/* ===== Chat-Fenster ===== */
+#chat-section {
+  background:
+    linear-gradient(var(--hud-cyan), var(--hud-cyan)) top left / 18px 2px no-repeat,
+    linear-gradient(var(--hud-cyan), var(--hud-cyan)) top left / 2px 18px no-repeat,
+    linear-gradient(var(--hud-cyan), var(--hud-cyan)) bottom right / 18px 2px no-repeat,
+    linear-gradient(var(--hud-cyan), var(--hud-cyan)) bottom right / 2px 18px no-repeat,
+    rgba(3, 14, 26, 0.92);
+  box-shadow: 0 0 0 1px rgba(0, 229, 255, 0.3), 0 0 40px rgba(0, 229, 255, 0.15);
+  animation: hud-chat-auf 0.25s ease-out;
+}
+
+@keyframes hud-chat-auf {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
+  to   { opacity: 1; transform: none; }
+}
+
+#chat-verlauf {
+  background: rgba(0, 8, 16, 0.6);
+}
+
+.chat-nachricht.nutzer {
+  color: var(--hud-amber);
+}
+
+.chat-nachricht.assistent {
+  color: var(--text);
+}
+
+#chat-vorlesen-toggle,
+#chat-schliessen,
+#chat-briefing-btn {
+  background: rgba(0, 229, 255, 0.06);
+  color: var(--hud-cyan-hell);
+  border: 1px solid var(--rand);
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
+
+#chat-vorlesen-toggle[aria-pressed="true"] {
+  background: rgba(0, 229, 255, 0.25);
+  color: #ffffff;
+  box-shadow: var(--hud-glow);
+}
+
+#mikrofon-btn.hoert-zu {
+  background: rgba(255, 77, 109, 0.3);
+  border-color: var(--hud-rot);
+}
+
+/* Chat-Button unten links als leuchtende Kugel */
+#chat-toggle {
+  clip-path: none;
+  border-radius: 50%;
+  border: 1px solid var(--hud-cyan);
+  background: radial-gradient(circle, rgba(0, 229, 255, 0.35), rgba(0, 40, 60, 0.9) 70%);
+  box-shadow: 0 0 18px rgba(0, 229, 255, 0.6), inset 0 0 12px rgba(0, 229, 255, 0.5);
+  animation: hud-atmen 3s ease-in-out infinite;
+}
+
+@keyframes hud-atmen {
+  0%, 100% { box-shadow: 0 0 14px rgba(0, 229, 255, 0.45), inset 0 0 10px rgba(0, 229, 255, 0.4); }
+  50%      { box-shadow: 0 0 28px rgba(0, 229, 255, 0.8), inset 0 0 16px rgba(0, 229, 255, 0.7); }
+}
+
+/* =========================================================
+   KOPFZEILE MIT KERN (wird von hud.js aufgebaut)
+   ========================================================= */
+#hud-kopf {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  grid-template-areas:
+    "links  kern rechts"
+    "module kern rechts";
+  align-items: center;
+  column-gap: 24px;
+  row-gap: 10px;
+  padding: 14px 4px 10px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--rand);
+  position: relative;
+  animation: hud-einblenden 0.8s ease-out 0.3s both;
+}
+
+/* Leuchtende Linie unter der Kopfzeile, die hin und her läuft */
+#hud-kopf::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 20%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--hud-cyan), transparent);
+  box-shadow: var(--hud-glow);
+  animation: hud-linie 6s ease-in-out infinite alternate;
+}
+
+@keyframes hud-linie {
+  from { left: 0; }
+  to   { left: 80%; }
+}
+
+@keyframes hud-einblenden {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.hud-links {
+  grid-area: links;
+  align-self: end;
+}
+
+.hud-kern {
+  grid-area: kern;
+}
+
+.hud-rechts {
+  grid-area: rechts;
+  text-align: right;
+}
+
+.hud-links,
+.hud-rechts {
+  font-family: var(--schrift-titel);
+  min-width: 0;
+}
+
+.hud-titel {
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: var(--hud-cyan-hell);
+  text-shadow: 0 0 18px rgba(0, 229, 255, 0.7);
+  margin: 0;
+  padding: 0;
+  border: none;
+  width: fit-content;
+  cursor: pointer;
+  transition: font-size 0.5s ease, letter-spacing 0.5s ease;
+}
+
+.hud-untertitel {
+  margin-top: 6px;
+  font-size: 0.72rem;
+  letter-spacing: 0.3em;
+  color: var(--text-gedaempft);
+  text-transform: uppercase;
+  min-height: 1em;
+}
+
+.hud-untertitel::after {
+  content: "▌";
+  margin-left: 2px;
+  color: var(--hud-cyan);
+  animation: hud-cursor 1s steps(1) infinite;
+}
+
+@keyframes hud-cursor {
+  50% { opacity: 0; }
+}
+
+.hud-uhr {
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--hud-cyan-hell);
+  text-shadow: 0 0 18px rgba(0, 229, 255, 0.6);
+  font-variant-numeric: tabular-nums;
+  transition: font-size 0.5s ease;
+}
+
+.hud-datum {
+  margin-top: 4px;
+  font-size: 0.72rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--text-gedaempft);
+}
+
+/* Der animierte Kern */
+.hud-kern {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+#hud-kern-canvas {
+  width: 190px;
+  height: 190px;
+  cursor: pointer;
+  display: block;
+  border-radius: 50%;
+  transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+#hud-kern-canvas:focus-visible {
+  outline: 1px solid var(--hud-cyan);
+  outline-offset: 4px;
+}
+
+.hud-status {
+  font-family: var(--schrift-titel);
+  font-size: 0.7rem;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: var(--hud-cyan);
+  text-shadow: var(--hud-glow);
+  transition: color 0.3s, font-size 0.5s;
+}
+
+.hud-status.hoert   { color: #6dffb0; }
+.hud-status.denkt   { color: var(--hud-amber); }
+.hud-status.spricht { color: var(--hud-cyan-hell); }
+
+/* ===== Module (Kalender, Wetter, News, Mail) ===== */
+.hud-systeme {
+  grid-area: module;
+  align-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.hud-modul {
+  /* Button-Design aus hud.css für normale Buttons zurücksetzen */
+  clip-path: none;
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 2px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--schrift-text);
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-gedaempft);
+}
+
+.hud-modul:hover {
+  background: none;
+  box-shadow: none;
+  color: var(--hud-cyan-hell);
+}
+
+.hud-modul-name::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  vertical-align: 1px;
+  border-radius: 50%;
+  background: #6dffb0;
+  box-shadow: 0 0 6px #6dffb0;
+  animation: hud-blinken 2.4s ease-in-out infinite;
+}
+
+.hud-modul:nth-child(2) .hud-modul-name::before { animation-delay: 0.6s; }
+.hud-modul:nth-child(3) .hud-modul-name::before { animation-delay: 1.2s; }
+.hud-modul:nth-child(4) .hud-modul-name::before { animation-delay: 1.8s; }
+
+@keyframes hud-blinken {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.35; }
+}
+
+/* Symbole: in der kleinen Kopfzeile ausgeblendet, auf der Startansicht groß */
+.hud-modul-symbol {
+  display: none;
+}
+
+.hud-start-hinweis {
+  display: none;
+}
+
+/* Panel leuchtet kurz auf, wenn man über ein Modul hinspringt */
+section.hud-markiert {
+  animation: hud-markieren 1.4s ease-out;
+}
+
+@keyframes hud-markieren {
+  0%   { box-shadow: 0 0 0 2px var(--hud-cyan), 0 0 40px rgba(0, 229, 255, 0.6); }
+  100% { box-shadow: var(--schatten); }
+}
+
+/* =========================================================
+   STARTANSICHT: nur der große Kern über den ganzen Bildschirm
+   ========================================================= */
+body.startansicht main {
+  display: none;
+}
+
+body.startansicht #hud-kopf {
+  min-height: 100vh;
+  margin: 0;
+  padding: 28px 12px 34px;
+  border-bottom: none;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto 1fr auto auto;
+  grid-template-areas:
+    "links  rechts"
+    "kern   kern"
+    "module module"
+    "hinweis hinweis";
+  align-items: start;
+  row-gap: 18px;
+}
+
+body.startansicht #hud-kopf::after {
+  display: none;
+}
+
+body.startansicht .hud-titel {
+  font-size: 2.2rem;
+}
+
+body.startansicht .hud-uhr {
+  font-size: 2.8rem;
+}
+
+body.startansicht .hud-kern {
+  align-self: center;
+  gap: 14px;
+}
+
+body.startansicht #hud-kern-canvas {
+  width: min(52vh, 460px, 80vw);
+  height: min(52vh, 460px, 80vw);
+}
+
+body.startansicht .hud-status {
+  font-size: 0.95rem;
+}
+
+body.startansicht .hud-systeme {
+  justify-content: center;
+  gap: 20px 56px;
+}
+
+body.startansicht .hud-modul {
+  font-size: 0.8rem;
+  animation: hud-einflug 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+body.startansicht .hud-modul:nth-child(1) { animation-delay: 0.5s; }
+body.startansicht .hud-modul:nth-child(2) { animation-delay: 0.62s; }
+body.startansicht .hud-modul:nth-child(3) { animation-delay: 0.74s; }
+body.startansicht .hud-modul:nth-child(4) { animation-delay: 0.86s; }
+
+/* Sechseck mit Symbol unter jedem Punkt */
+body.startansicht .hud-modul-symbol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 74px;
+  height: 82px;
+  color: var(--hud-cyan);
+  background:
+    linear-gradient(rgba(0, 229, 255, 0.08), rgba(0, 229, 255, 0.02));
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  position: relative;
+  transition: transform 0.2s, color 0.2s, background 0.2s, filter 0.2s;
+}
+
+/* Rahmen des Sechsecks */
+body.startansicht .hud-modul-symbol::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 229, 255, 0.55);
+  clip-path: polygon(
+    50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%, 50% 0,
+    50% 2px, 2px calc(25% + 1px), 2px calc(75% - 1px), 50% calc(100% - 2px),
+    calc(100% - 2px) calc(75% - 1px), calc(100% - 2px) calc(25% + 1px), 50% 2px
+  );
+}
+
+body.startansicht .hud-modul-symbol svg {
+  width: 34px;
+  height: 34px;
+  filter: drop-shadow(0 0 6px rgba(0, 229, 255, 0.7));
+}
+
+body.startansicht .hud-modul:hover .hud-modul-symbol,
+body.startansicht .hud-modul:focus-visible .hud-modul-symbol {
+  transform: translateY(-4px) scale(1.06);
+  color: #ffffff;
+  background: linear-gradient(rgba(0, 229, 255, 0.35), rgba(0, 229, 255, 0.1));
+  filter: drop-shadow(0 0 14px rgba(0, 229, 255, 0.8));
+}
+
+body.startansicht .hud-modul:focus-visible {
+  outline: none;
+}
+
+body.startansicht .hud-start-hinweis {
+  grid-area: hinweis;
+  display: block;
+  text-align: center;
+  font-size: 0.68rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #3d5b6b;
+  animation: hud-blinken 3s ease-in-out infinite;
+}
+
+/* Kurzes Ausblenden beim Wechsel zwischen Startansicht und Panels */
+#hud-kopf,
+main {
+  transition: opacity 0.28s ease;
+}
+
+body.hud-wechsel #hud-kopf,
+body.hud-wechsel main {
+  opacity: 0;
+}
+
+/* =========================================================
+   START-SEQUENZ (Boot-Bildschirm beim ersten Öffnen)
+   ========================================================= */
+#hud-boot {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  background: #02070f;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: opacity 0.6s ease;
+}
+
+#hud-boot.weg {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hud-boot-inhalt {
+  width: min(460px, 86vw);
+  font-family: var(--schrift-titel);
+  color: var(--hud-cyan);
+}
+
+.hud-boot-titel {
+  font-size: 1.3rem;
+  letter-spacing: 0.3em;
+  margin-bottom: 18px;
+  text-shadow: 0 0 18px rgba(0, 229, 255, 0.7);
+}
+
+.hud-boot-zeilen {
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 0.85rem;
+  line-height: 1.8;
+  color: var(--text-gedaempft);
+  min-height: 9em;
+}
+
+.hud-boot-zeilen .ok {
+  color: #6dffb0;
+}
+
+.hud-boot-balken {
+  height: 3px;
+  margin-top: 16px;
+  background: rgba(0, 229, 255, 0.15);
+  overflow: hidden;
+}
+
+.hud-boot-balken div {
+  height: 100%;
+  width: 0;
+  background: var(--hud-cyan);
+  box-shadow: var(--hud-glow);
+  transition: width 0.25s ease-out;
+}
+
+.hud-boot-hinweis {
+  margin-top: 14px;
+  font-size: 0.65rem;
+  letter-spacing: 0.25em;
+  color: #3d5b6b;
+  text-transform: uppercase;
+}
+
+/* ===== Schmale Bildschirme ===== */
+@media (max-width: 1000px) {
+  #hud-kopf {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "kern"
+      "links"
+      "rechts"
+      "module";
+    text-align: center;
+  }
+
+  .hud-titel {
+    margin: 0 auto;
+  }
+
+  .hud-rechts {
+    text-align: center;
+  }
+
+  .hud-systeme {
+    justify-content: center;
+  }
+
+  body.startansicht #hud-kopf {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto 1fr auto auto;
+    grid-template-areas:
+      "links"
+      "rechts"
+      "kern"
+      "module"
+      "hinweis";
+  }
+
+  body.startansicht .hud-systeme {
+    gap: 18px 28px;
+  }
+}
+
+/* ===== Wer Bewegung im System ausgeschaltet hat, bekommt ein ruhiges HUD ===== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

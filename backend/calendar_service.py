@@ -20,6 +20,8 @@ SCOPES = [
     "https://www.googleapis.com/auth/calendar.readonly",
     "https://www.googleapis.com/auth/calendar.events",
     "https://www.googleapis.com/auth/gmail.readonly",
+    # Zum Antworten auf Mails. Nach dem Hinzufügen einmal token.json löschen und neu anmelden!
+    "https://www.googleapis.com/auth/gmail.send",
 ]
 
 
